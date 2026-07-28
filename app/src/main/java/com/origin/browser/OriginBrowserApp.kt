@@ -161,27 +161,17 @@ fun OriginBrowserApp(initialUrl: String = "") {
             targetState = currentUrl.isEmpty(),
             transitionSpec = {
                 if (targetState) {
-                    (slideInVertically(
-                        animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f),
-                        initialOffsetY = { -it }
-                    ) + fadeIn(animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f)))
+                    // Going to Home: content scales down and fades out, Home scales in from center
+                    (scaleIn(initialScale = 0.92f, animationSpec = spring(dampingRatio = 0.7f, stiffness = 260f)) + fadeIn(animationSpec = spring(dampingRatio = 0.7f, stiffness = 260f)))
                         .togetherWith(
-                            slideOutVertically(
-                                animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f),
-                                targetOffsetY = { it }
-                            ) + fadeOut(animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f))
+                            scaleOut(targetScale = 0.92f, animationSpec = spring(dampingRatio = 0.7f, stiffness = 260f)) + fadeOut(animationSpec = spring(dampingRatio = 0.7f, stiffness = 260f))
                         )
                         .using(SizeTransform(clip = false))
                 } else {
-                    (slideInVertically(
-                        animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f),
-                        initialOffsetY = { it }
-                    ) + fadeIn(animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f)))
+                    // Going to WebView: content scales in from center, Home scales out and fades
+                    (scaleIn(initialScale = 0.92f, animationSpec = spring(dampingRatio = 0.7f, stiffness = 260f)) + fadeIn(animationSpec = spring(dampingRatio = 0.7f, stiffness = 260f)))
                         .togetherWith(
-                            slideOutVertically(
-                                animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f),
-                                targetOffsetY = { -it }
-                            ) + fadeOut(animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f))
+                            scaleOut(targetScale = 0.92f, animationSpec = spring(dampingRatio = 0.7f, stiffness = 260f)) + fadeOut(animationSpec = spring(dampingRatio = 0.7f, stiffness = 260f))
                         )
                         .using(SizeTransform(clip = false))
                 }
