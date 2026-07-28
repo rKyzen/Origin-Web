@@ -323,8 +323,8 @@ fun BookmarksScreen(
         ) {
             AnimatedVisibility(
                 visible = pillVisible,
-                enter = slideInVertically(initialOffsetY = { it }, animationSpec = spring(dampingRatio = 0.6f, stiffness = 260f)) + scaleIn(initialScale = 0.01f, animationSpec = spring(dampingRatio = 0.6f, stiffness = 260f)) + fadeIn(animationSpec = spring(dampingRatio = 0.6f, stiffness = 260f)),
-                exit = slideOutVertically(targetOffsetY = { it }, animationSpec = spring(dampingRatio = 0.6f, stiffness = 260f)) + scaleOut(targetScale = 0.01f, animationSpec = spring(dampingRatio = 0.6f, stiffness = 260f)) + fadeOut(animationSpec = spring(dampingRatio = 0.6f, stiffness = 260f))
+                enter = slideInVertically(initialOffsetY = { it }, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + scaleIn(initialScale = 0.01f, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + fadeIn(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)),
+                exit = slideOutVertically(targetOffsetY = { it }, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + scaleOut(targetScale = 0.01f, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + fadeOut(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f))
             ) {
             Surface(
                 color = OriginDarkBackground.copy(alpha = 0.75f),

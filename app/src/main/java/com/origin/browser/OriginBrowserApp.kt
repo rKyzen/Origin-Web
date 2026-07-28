@@ -161,17 +161,35 @@ fun OriginBrowserApp(initialUrl: String = "") {
             targetState = currentUrl.isEmpty(),
             transitionSpec = {
                 if (targetState) {
-                    // Going to Home: content scales down and fades out, Home scales in from center
-                    (scaleIn(initialScale = 0.92f, animationSpec = spring(dampingRatio = 0.7f, stiffness = 260f)) + fadeIn(animationSpec = spring(dampingRatio = 0.7f, stiffness = 260f)))
+                    // Going to Home: WebView slides down and shrinks to bottom, Home slides in from top
+                    (slideInVertically(
+                        initialOffsetY = { -it },
+                        animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)
+                    ) + fadeIn(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)))
                         .togetherWith(
-                            scaleOut(targetScale = 0.92f, animationSpec = spring(dampingRatio = 0.7f, stiffness = 260f)) + fadeOut(animationSpec = spring(dampingRatio = 0.7f, stiffness = 260f))
+                            slideOutVertically(
+                                targetOffsetY = { it },
+                                animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)
+                            ) + scaleOut(
+                                targetScale = 0.01f,
+                                animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)
+                            ) + fadeOut(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f))
                         )
                         .using(SizeTransform(clip = false))
                 } else {
-                    // Going to WebView: content scales in from center, Home scales out and fades
-                    (scaleIn(initialScale = 0.92f, animationSpec = spring(dampingRatio = 0.7f, stiffness = 260f)) + fadeIn(animationSpec = spring(dampingRatio = 0.7f, stiffness = 260f)))
+                    // Going to WebView: WebView slides up from bottom scaling from tiny, Home slides up and out
+                    (slideInVertically(
+                        initialOffsetY = { it },
+                        animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)
+                    ) + scaleIn(
+                        initialScale = 0.01f,
+                        animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)
+                    ) + fadeIn(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)))
                         .togetherWith(
-                            scaleOut(targetScale = 0.92f, animationSpec = spring(dampingRatio = 0.7f, stiffness = 260f)) + fadeOut(animationSpec = spring(dampingRatio = 0.7f, stiffness = 260f))
+                            slideOutVertically(
+                                targetOffsetY = { -it },
+                                animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)
+                            ) + fadeOut(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f))
                         )
                         .using(SizeTransform(clip = false))
                 }
@@ -290,8 +308,8 @@ fun OriginBrowserApp(initialUrl: String = "") {
 
         AnimatedVisibility(
             visible = showHistoryScreen,
-            enter = fadeIn(animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f)),
-            exit = fadeOut(animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f))
+            enter = slideInVertically(initialOffsetY = { it }, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + scaleIn(initialScale = 0.01f, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + fadeIn(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)),
+            exit = slideOutVertically(targetOffsetY = { it }, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + scaleOut(targetScale = 0.01f, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + fadeOut(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f))
         ) {
             HistoryScreen(
                 historyList = historyList,
@@ -311,8 +329,8 @@ fun OriginBrowserApp(initialUrl: String = "") {
 
         AnimatedVisibility(
             visible = showBookmarksScreen,
-            enter = fadeIn(animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f)),
-            exit = fadeOut(animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f))
+            enter = slideInVertically(initialOffsetY = { it }, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + scaleIn(initialScale = 0.01f, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + fadeIn(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)),
+            exit = slideOutVertically(targetOffsetY = { it }, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + scaleOut(targetScale = 0.01f, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + fadeOut(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f))
         ) {
             BookmarksScreen(
                 bookmarkList = bookmarkList,
@@ -349,8 +367,8 @@ fun OriginBrowserApp(initialUrl: String = "") {
 
         AnimatedVisibility(
             visible = showSettingsScreen,
-            enter = fadeIn(animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f)),
-            exit = fadeOut(animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f))
+            enter = slideInVertically(initialOffsetY = { it }, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + scaleIn(initialScale = 0.01f, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + fadeIn(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)),
+            exit = slideOutVertically(targetOffsetY = { it }, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + scaleOut(targetScale = 0.01f, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + fadeOut(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f))
         ) {
             SettingsScreen(
                 userName = userName,
@@ -413,8 +431,8 @@ fun OriginBrowserApp(initialUrl: String = "") {
 
         AnimatedVisibility(
             visible = showTabsScreen,
-            enter = fadeIn(animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f)),
-            exit = fadeOut(animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f))
+            enter = slideInVertically(initialOffsetY = { it }, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + scaleIn(initialScale = 0.01f, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + fadeIn(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)),
+            exit = slideOutVertically(targetOffsetY = { it }, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + scaleOut(targetScale = 0.01f, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + fadeOut(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f))
         ) {
             TabsScreen(
                 tabList = tabs,
@@ -440,7 +458,11 @@ fun OriginBrowserApp(initialUrl: String = "") {
             )
         }
 
-        if (showHowToUse) {
+        AnimatedVisibility(
+            visible = showHowToUse,
+            enter = slideInVertically(initialOffsetY = { it }, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + scaleIn(initialScale = 0.01f, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + fadeIn(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)),
+            exit = slideOutVertically(targetOffsetY = { it }, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + scaleOut(targetScale = 0.01f, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + fadeOut(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f))
+        ) {
             HowToUseScreen(
                 onClose = { showHowToUse = false }
             )

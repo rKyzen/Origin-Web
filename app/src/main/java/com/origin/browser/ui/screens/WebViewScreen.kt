@@ -68,6 +68,7 @@ fun WebViewScreen(
     var pageTitle by remember { mutableStateOf("") }
     var inputUrlText by remember { mutableStateOf(urlToLoad) }
     var webViewInstance by remember { mutableStateOf<WebView?>(null) }
+    var lastRequestedUrl by remember { mutableStateOf("") }
 
     var canGoBack by remember { mutableStateOf(false) }
     var canGoForward by remember { mutableStateOf(false) }
@@ -111,6 +112,7 @@ fun WebViewScreen(
         currentUrl = urlToLoad
         inputUrlText = urlToLoad
         if (urlToLoad.isBlank()) {
+            lastRequestedUrl = ""
             webViewInstance?.stopLoading()
             webViewInstance?.onPause()
         }
@@ -432,6 +434,7 @@ fun WebViewScreen(
                         settings.setSupportZoom(true)
                         settings.builtInZoomControls = true
                         settings.displayZoomControls = false
+                        overScrollMode = WebView.OVER_SCROLL_NEVER
 
                         // Credential Management (Autofill Framework)
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -490,7 +493,6 @@ fun WebViewScreen(
                                 super.onPageStarted(view, url, favicon)
                                 url?.let {
                                     currentUrl = it
-                                    inputUrlText = it
                                 }
                             }
 
@@ -549,8 +551,11 @@ fun WebViewScreen(
                 },
                 update = { webView ->
                     webViewInstance = webView
-                    if (webView.url != urlToLoad && urlToLoad.isNotBlank()) {
-                        webView.loadUrl(urlToLoad)
+                    if (urlToLoad.isNotBlank() && urlToLoad != lastRequestedUrl) {
+                        lastRequestedUrl = urlToLoad
+                        if (webView.url != urlToLoad) {
+                            webView.loadUrl(urlToLoad)
+                        }
                     }
                 },
                 modifier = Modifier.weight(1f)
@@ -569,8 +574,8 @@ fun WebViewScreen(
         ) {
             AnimatedVisibility(
                 visible = pillVisible,
-                enter = slideInVertically(initialOffsetY = { it }, animationSpec = spring(dampingRatio = 0.6f, stiffness = 260f)) + scaleIn(initialScale = 0.01f, animationSpec = spring(dampingRatio = 0.6f, stiffness = 260f)) + fadeIn(animationSpec = spring(dampingRatio = 0.6f, stiffness = 260f)),
-                exit = slideOutVertically(targetOffsetY = { it }, animationSpec = spring(dampingRatio = 0.6f, stiffness = 260f)) + scaleOut(targetScale = 0.01f, animationSpec = spring(dampingRatio = 0.6f, stiffness = 260f)) + fadeOut(animationSpec = spring(dampingRatio = 0.6f, stiffness = 260f))
+                enter = slideInVertically(initialOffsetY = { it }, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + scaleIn(initialScale = 0.01f, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + fadeIn(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)),
+                exit = slideOutVertically(targetOffsetY = { it }, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + scaleOut(targetScale = 0.01f, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + fadeOut(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f))
             ) {
                 Surface(
                     color = OriginDarkBackground.copy(alpha = 0.75f),
