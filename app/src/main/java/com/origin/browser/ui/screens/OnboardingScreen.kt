@@ -28,10 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.origin.browser.R
-
-private val OnboardingBlack = Color(0xFF000000)
-private val OnboardingWhite = Color(0xFFFFFFFF)
-private val OnboardingMuted = Color(0xFF888888)
+import com.origin.browser.ui.theme.*
 
 @Composable
 fun OnboardingScreen(
@@ -46,7 +43,7 @@ fun OnboardingScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(OnboardingBlack)
+            .background(OriginDarkBackground)
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()
@@ -72,13 +69,13 @@ fun OnboardingScreen(
                         fontFamily = FontFamily(Font(R.font.ntype82_regular)),
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
-                        color = OnboardingWhite,
+                        color = OriginWhite,
                         textAlign = TextAlign.Center
                     )
 
                     Text(
                         text = "A lightweight, privacy-first browser. No tracking, no telemetry, no accounts — everything stays on your device.",
-                        color = OnboardingMuted,
+                        color = OriginMutedText,
                         fontSize = 11.sp,
                         lineHeight = 15.sp,
                         textAlign = TextAlign.Center,
@@ -116,7 +113,7 @@ fun OnboardingScreen(
                     }
 
                     OnCollapseSection(
-                        icon = { Text("★", color = OnboardingWhite, fontSize = 18.sp) },
+                        icon = { Text("★", color = OriginWhite, fontSize = 18.sp) },
                         title = "Bookmarks",
                         sub = "Save and organise your favourite pages",
                         isExpanded = onExpanded["bookmarks"] ?: false,
@@ -192,8 +189,8 @@ fun OnboardingScreen(
                     Button(
                         onClick = { currentStep = 2 },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = OnboardingWhite,
-                            contentColor = OnboardingBlack
+                            containerColor = OriginWhite,
+                            contentColor = OriginDarkBackground
                         ),
                         shape = RoundedCornerShape(28.dp),
                         modifier = Modifier
@@ -233,7 +230,7 @@ fun OnboardingScreen(
                         fontFamily = FontFamily(Font(R.font.ntype82_regular)),
                         fontSize = 32.sp,
                         fontWeight = FontWeight.Bold,
-                        color = OnboardingWhite,
+                        color = OriginWhite,
                         textAlign = TextAlign.Center
                     )
 
@@ -258,7 +255,7 @@ fun OnboardingScreen(
                         fontFamily = FontFamily(Font(R.font.ntype82_regular)),
                         fontSize = 28.sp,
                         fontWeight = FontWeight.Bold,
-                        color = OnboardingWhite,
+                        color = OriginWhite,
                         textAlign = TextAlign.Center
                     )
 
@@ -270,20 +267,20 @@ fun OnboardingScreen(
                         placeholder = {
                             Text(
                                 text = "Enter your name",
-                                color = OnboardingMuted,
+                                color = OriginMutedText,
                                 fontSize = 15.sp
                             )
                         },
                         singleLine = true,
                         shape = RoundedCornerShape(28.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = OnboardingWhite,
-                            unfocusedBorderColor = OnboardingWhite,
-                            focusedTextColor = OnboardingWhite,
-                            unfocusedTextColor = OnboardingWhite,
+                            focusedBorderColor = OriginWhite,
+                            unfocusedBorderColor = OriginWhite,
+                            focusedTextColor = OriginWhite,
+                            unfocusedTextColor = OriginWhite,
                             focusedContainerColor = Color.Transparent,
                             unfocusedContainerColor = Color.Transparent,
-                            cursorColor = OnboardingWhite
+                            cursorColor = OriginWhite
                         ),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = {
@@ -304,8 +301,8 @@ fun OnboardingScreen(
                     Button(
                         onClick = { currentStep = 1 },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = OnboardingWhite,
-                            contentColor = OnboardingBlack
+                            containerColor = OriginWhite,
+                            contentColor = OriginDarkBackground
                         ),
                         shape = RoundedCornerShape(28.dp),
                         modifier = Modifier
@@ -328,10 +325,10 @@ fun OnboardingScreen(
                         },
                         enabled = nameInput.isNotBlank(),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = OnboardingWhite,
-                            contentColor = OnboardingBlack,
-                            disabledContainerColor = OnboardingWhite.copy(alpha = 0.3f),
-                            disabledContentColor = OnboardingBlack.copy(alpha = 0.3f)
+                            containerColor = OriginWhite,
+                            contentColor = OriginDarkBackground,
+                            disabledContainerColor = OriginWhite.copy(alpha = 0.3f),
+                            disabledContentColor = OriginDarkBackground.copy(alpha = 0.3f)
                         ),
                         shape = RoundedCornerShape(28.dp),
                         modifier = Modifier
@@ -362,7 +359,7 @@ private fun FeatureItem(title: String, description: String) {
             modifier = Modifier
                 .padding(top = 4.dp)
                 .size(8.dp)
-                .background(OnboardingWhite, RoundedCornerShape(4.dp))
+                .background(OriginWhite, RoundedCornerShape(4.dp))
         )
         Spacer(modifier = Modifier.width(16.dp))
         Column {
@@ -371,13 +368,13 @@ private fun FeatureItem(title: String, description: String) {
                 fontFamily = FontFamily(Font(R.font.ntype82_regular)),
                 fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = OnboardingWhite
+                color = OriginWhite
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = description,
                 fontSize = 13.sp,
-                color = OnboardingMuted,
+                color = OriginMutedText,
                 lineHeight = 17.sp
             )
         }
@@ -402,7 +399,7 @@ private fun OnCollapseSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onToggle)
-                .background(OnboardingWhite.copy(alpha = 0.05f), RoundedCornerShape(8.dp))
+                .background(OriginWhite.copy(alpha = 0.05f), RoundedCornerShape(8.dp))
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -411,19 +408,19 @@ private fun OnCollapseSection(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    color = OnboardingWhite,
+                    color = OriginWhite,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     text = sub,
-                    color = OnboardingMuted.copy(alpha = 0.7f),
+                    color = OriginMutedText.copy(alpha = 0.7f),
                     fontSize = 10.sp
                 )
             }
             Text(
                 text = if (isExpanded) "▲" else "▼",
-                color = OnboardingMuted,
+                color = OriginMutedText,
                 fontSize = 11.sp
             )
         }
@@ -464,13 +461,13 @@ private fun OnIconRow(iconRes: Int, text: String) {
                 modifier = Modifier
                     .padding(top = 5.dp, start = 2.dp)
                     .size(4.dp)
-                    .background(OnboardingMuted, RoundedCornerShape(2.dp))
+                    .background(OriginMutedText, RoundedCornerShape(2.dp))
             )
             Spacer(modifier = Modifier.width(10.dp))
         }
         Text(
             text = text,
-            color = OnboardingMuted,
+            color = OriginMutedText,
             fontSize = 12.sp,
             lineHeight = 17.sp,
             modifier = Modifier.weight(1f)

@@ -1,14 +1,6 @@
 package com.origin.browser.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,9 +18,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,18 +42,23 @@ fun TabsScreen(
     onClose: () -> Unit
 ) {
     val ntype82 = FontFamily(Font(R.font.ntype82_regular))
+    var searchQuery by remember { mutableStateOf("") }
+    val filteredTabs = remember(tabList, searchQuery) {
+        if (searchQuery.isBlank()) tabList
+        else tabList.filter { it.title.contains(searchQuery, ignoreCase = true) || it.url.contains(searchQuery, ignoreCase = true) }
+    }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(OriginDarkBackground.copy(alpha = 0.95f))
+            .background(OriginDarkBackground)
             .statusBarsPadding()
-            .padding(16.dp)
     ) {
         Column(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp)
         ) {
-            // Header bar with pill
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -75,7 +75,6 @@ fun TabsScreen(
                 )
             }
 
-            // Tab list
             if (tabList.isEmpty()) {
                 Box(
                     modifier = Modifier
@@ -97,7 +96,7 @@ fun TabsScreen(
                         .fillMaxWidth()
                         .weight(1f)
                 ) {
-                    items(tabList, key = { it.id }) { tab ->
+                    items(filteredTabs, key = { it.id }) { tab ->
                         val dismissState = rememberSwipeToDismissBoxState(
                             confirmValueChange = { value ->
                                 if (value == SwipeToDismissBoxValue.EndToStart) {
@@ -141,7 +140,6 @@ fun TabsScreen(
                                 Column(
                                     modifier = Modifier.fillMaxSize()
                                 ) {
-                                    // Preview area
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -178,7 +176,6 @@ fun TabsScreen(
                                             )
                                         }
                                     }
-                                    // Title bar
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -201,67 +198,93 @@ fun TabsScreen(
             }
         }
 
-        // ==================== FLOATING BOTTOM NAVIGATION BAR ====================
-        var pillVisible by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { pillVisible = true }
-        Box(
+        Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .padding(horizontal = 20.dp)
                 .navigationBarsPadding()
                 .imePadding()
                 .padding(bottom = 16.dp)
+                .fillMaxWidth()
+                .height(56.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            AnimatedVisibility(
-                visible = pillVisible,
-                enter = slideInVertically(initialOffsetY = { it }, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + scaleIn(initialScale = 0.01f, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + fadeIn(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)),
-                exit = slideOutVertically(targetOffsetY = { it }, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + scaleOut(targetScale = 0.01f, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + fadeOut(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f))
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(CircleShape)
+                    .background(OriginBlack)
+                    .border(1.dp, OriginWhite, CircleShape),
+                contentAlignment = Alignment.Center
             ) {
-                Surface(
-                    color = OriginDarkBackground.copy(alpha = 0.75f),
-                    shape = CircleShape,
-                    modifier = Modifier
-                        .border(1.dp, OriginWhite, CircleShape)
-                        .wrapContentSize()
-                ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(
-                        onClick = onClose,
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_close),
-                            contentDescription = "Close",
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-                    if (tabList.isNotEmpty()) {
-                        IconButton(
-                            onClick = onClearAllTabs,
-                            modifier = Modifier.size(44.dp)
-                        ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.ic_clear_tabs),
-                                contentDescription = "Clear All Tabs",
-                                modifier = Modifier.size(28.dp)
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_search),
+                        contentDescription = "Search tabs",
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        placeholder = {
+                            Text(
+                                text = "Search tabs...",
+                                color = OriginWhite.copy(alpha = 0.5f),
+                                fontSize = 14.sp
                             )
-                        }
-                    }
-                    IconButton(
-                        onClick = onAddTab,
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_add_tab),
-                            contentDescription = "Add Tab",
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
+                        },
+                        singleLine = true,
+                        textStyle = TextStyle(color = OriginWhite, fontSize = 14.sp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Color.Transparent,
+                            unfocusedBorderColor = Color.Transparent,
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            cursorColor = OriginWhite
+                        ),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
-                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(OriginBlack)
+                    .border(1.dp, OriginWhite, CircleShape)
+                    .clickable { onAddTab() },
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_add_tab),
+                    contentDescription = "Add Tab",
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(OriginBlack)
+                    .border(1.dp, OriginWhite, CircleShape)
+                    .clickable { onClearAllTabs() },
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_clear_tabs),
+                    contentDescription = "Close All Tabs",
+                    modifier = Modifier.size(22.dp)
+                )
             }
         }
     }

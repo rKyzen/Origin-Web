@@ -1,14 +1,6 @@
 package com.origin.browser.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.origin.browser.R
 import com.origin.browser.data.db.entity.HistoryEntry
+import com.origin.browser.ui.components.OriginPill
 import com.origin.browser.ui.theme.*
 import java.text.SimpleDateFormat
 import java.util.*
@@ -199,54 +192,32 @@ fun HistoryScreen(
         }
 
         // Bottom pill
-        var pillVisible by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { pillVisible = true }
-        Box(
+        OriginPill(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(bottom = 16.dp)
         ) {
-            AnimatedVisibility(
-                visible = pillVisible,
-                enter = slideInVertically(initialOffsetY = { it }, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + scaleIn(initialScale = 0.01f, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + fadeIn(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)),
-                exit = slideOutVertically(targetOffsetY = { it }, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + scaleOut(targetScale = 0.01f, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + fadeOut(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f))
+            IconButton(
+                onClick = onClose,
+                modifier = Modifier.size(48.dp)
             ) {
-            Surface(
-                color = OriginDarkBackground.copy(alpha = 0.75f),
-                shape = CircleShape,
-                modifier = Modifier
-                    .border(1.dp, OriginWhite, CircleShape)
-                    .wrapContentSize()
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Image(
+                    painter = painterResource(id = R.drawable.ic_close),
+                    contentDescription = "Close",
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+            if (historyList.isNotEmpty()) {
+                IconButton(
+                    onClick = onClearAll,
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    IconButton(
-                        onClick = onClose,
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_close),
-                            contentDescription = "Close",
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-                    if (historyList.isNotEmpty()) {
-                        IconButton(
-                            onClick = onClearAll,
-                            modifier = Modifier.size(44.dp)
-                        ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.ic_clear_history),
-                                contentDescription = "Clear All History",
-                                modifier = Modifier.size(28.dp)
-                            )
-                        }
-                    }
-                }
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_clear_history),
+                        contentDescription = "Clear All History",
+                        modifier = Modifier.size(28.dp)
+                    )
                 }
             }
         }

@@ -2,14 +2,6 @@ package com.origin.browser.ui.screens
 
 import android.content.Intent
 import android.provider.Settings
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,13 +13,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -35,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.origin.browser.R
 import com.origin.browser.ui.theme.*
+import kotlinx.coroutines.launch
 
 enum class SearchEngine(val label: String, val searchUrl: String) {
     GOOGLE("Google", "https://www.google.com/search?q="),
@@ -42,11 +39,10 @@ enum class SearchEngine(val label: String, val searchUrl: String) {
     BING("Bing", "https://www.bing.com/search?q=")
 }
 
-private enum class SettingsTab(val label: String, val iconRes: Int) {
-    PROFILE("Profile", R.drawable.ic_personalisation),
-    PRIVACY("Privacy", R.drawable.ic_privacy),
-    EXTRAS("Extras", R.drawable.ic_extras),
-    ABOUT("About", R.drawable.ic_about)
+private enum class SettingsTab {
+    PROFILE,
+    PRIVACY,
+    ABOUT
 }
 
 @Composable
@@ -73,40 +69,34 @@ fun SettingsScreen(
     val context = LocalContext.current
     var selectedTab by remember { mutableStateOf(SettingsTab.PROFILE) }
 
-    val ntype82 = FontFamily(androidx.compose.ui.text.font.Font(R.font.ntype82_regular))
+    val ntype82 = FontFamily(Font(R.font.ntype82_regular))
+
+    val tabIconRes = mapOf(
+        SettingsTab.PROFILE to R.drawable.ic_personalisation,
+        SettingsTab.PRIVACY to R.drawable.ic_privacy,
+        SettingsTab.ABOUT to R.drawable.ic_about
+    )
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(OriginDarkBackground.copy(alpha = 0.95f))
+            .background(OriginDarkBackground)
             .statusBarsPadding()
-            .padding(horizontal = 20.dp)
-            .padding(top = 8.dp)
     ) {
         Column(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp)
         ) {
-            // Header
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "Settings",
-                    fontFamily = ntype82,
-                    color = OriginWhite,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                TextButton(onClick = onClose) {
-                    Text("Close", color = OriginWhite, fontSize = 14.sp)
-                }
-            }
+            Text(
+                text = "Settings",
+                fontFamily = ntype82,
+                color = OriginWhite,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
+            )
 
-            // Tab content
             Box(modifier = Modifier.weight(1f)) {
                 when (selectedTab) {
                     SettingsTab.PROFILE -> ProfileTab(
@@ -120,80 +110,97 @@ fun SettingsScreen(
                     )
                     SettingsTab.PRIVACY -> PrivacyTab(
                         isAdBlockEnabled = isAdBlockEnabled,
+                        isForceDarkMode = isForceDarkMode,
                         isStealthMode = isStealthMode,
                         customAdBlockerUrl = customAdBlockerUrl,
                         onToggleAdBlock = onToggleAdBlock,
+                        onToggleForceDarkMode = onToggleForceDarkMode,
                         onToggleStealthMode = onToggleStealthMode,
                         onCustomAdBlockerUrlChanged = onCustomAdBlockerUrlChanged,
                         onClearBrowsingData = onClearBrowsingData,
                         onOpenHistory = onOpenHistory
-                    )
-                    SettingsTab.EXTRAS -> ExtrasTab(
-                        isForceDarkMode = isForceDarkMode,
-                        onToggleForceDarkMode = onToggleForceDarkMode
                     )
                     SettingsTab.ABOUT -> AboutTab(onOpenHowToUse = onOpenHowToUse)
                 }
             }
         }
 
-        // Bottom pill tab selector
-        var pillVisible by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { pillVisible = true }
-        Box(
+        Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = 16.dp)
+                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .fillMaxWidth()
+                .height(56.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            AnimatedVisibility(
-                visible = pillVisible,
-                enter = slideInVertically(initialOffsetY = { it }, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + scaleIn(initialScale = 0.01f, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + fadeIn(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)),
-                exit = slideOutVertically(targetOffsetY = { it }, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + scaleOut(targetScale = 0.01f, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + fadeOut(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f))
-            ) {
-            Surface(
-                color = OriginDarkBackground.copy(alpha = 0.75f),
-                shape = CircleShape,
+            Box(
                 modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(CircleShape)
+                    .background(OriginBlack)
                     .border(1.dp, OriginWhite, CircleShape)
-                    .wrapContentSize()
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.fillMaxSize(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(
-                        onClick = onClose,
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_close),
-                            contentDescription = "Close",
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
                     SettingsTab.entries.forEach { tab ->
                         val isActive = selectedTab == tab
-                        Surface(
-                            color = if (isActive) OriginWhite else Color.Transparent,
-                            shape = CircleShape,
+                        val tabLabel = when (tab) {
+                            SettingsTab.PROFILE -> "Profile"
+                            SettingsTab.PRIVACY -> "Privacy"
+                            SettingsTab.ABOUT -> "About"
+                        }
+                        Box(
                             modifier = Modifier
-                                .clickable { selectedTab = tab }
-                                .size(40.dp)
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(CircleShape)
+                                .background(if (isActive) OriginWhite else Color.Transparent)
+                                .clickable { selectedTab = tab },
+                            contentAlignment = Alignment.Center
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
                                 Image(
-                                    painter = painterResource(id = tab.iconRes),
-                                    contentDescription = tab.label,
-                                    modifier = Modifier.size(22.dp),
-                                    colorFilter = if (isActive) androidx.compose.ui.graphics.ColorFilter.tint(OriginDarkBackground) else null
+                                    painter = painterResource(id = tabIconRes[tab]!!),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                    colorFilter = ColorFilter.tint(
+                                        if (isActive) OriginDarkBackground else OriginWhite
+                                    )
+                                )
+                                Text(
+                                    text = tabLabel,
+                                    color = if (isActive) OriginDarkBackground else OriginWhite,
+                                    fontSize = 13.sp,
+                                    fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal
                                 )
                             }
                         }
                     }
                 }
-                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(OriginBlack)
+                    .border(1.dp, OriginWhite, CircleShape)
+                    .clickable { onClose() },
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_close),
+                    contentDescription = "Close",
+                    modifier = Modifier.size(22.dp)
+                )
             }
         }
     }
@@ -225,7 +232,6 @@ private fun ProfileTab(
     ) {
         SectionHeader("Profile & Personalisation", ntype82)
 
-        // Greeting Name
         SettingsCard {
             Column(
                 modifier = Modifier
@@ -290,7 +296,6 @@ private fun ProfileTab(
             }
         }
 
-        // Default Search Engine
         SettingsCard {
             Column(
                 modifier = Modifier
@@ -333,7 +338,6 @@ private fun ProfileTab(
             }
         }
 
-        // Custom Search Engine URL
         SettingsCard {
             Column(
                 modifier = Modifier
@@ -398,7 +402,6 @@ private fun ProfileTab(
             }
         }
 
-        // Set as Default Browser
         SettingsCard {
             Row(
                 modifier = Modifier
@@ -427,15 +430,16 @@ private fun ProfileTab(
 @Composable
 private fun PrivacyTab(
     isAdBlockEnabled: Boolean,
+    isForceDarkMode: Boolean,
     isStealthMode: Boolean,
     customAdBlockerUrl: String,
     onToggleAdBlock: () -> Unit,
+    onToggleForceDarkMode: () -> Unit,
     onToggleStealthMode: () -> Unit,
     onCustomAdBlockerUrlChanged: (String) -> Unit,
     onClearBrowsingData: () -> Unit,
     onOpenHistory: () -> Unit
 ) {
-    val context = LocalContext.current
     val scrollState = rememberScrollState()
     var editingCustomAdBlockerUrl by remember { mutableStateOf(false) }
     var customAdBlockerUrlInput by remember { mutableStateOf(customAdBlockerUrl) }
@@ -446,9 +450,8 @@ private fun PrivacyTab(
             .verticalScroll(scrollState),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        SectionHeader("Privacy", FontFamily(androidx.compose.ui.text.font.Font(R.font.ntype82_regular)))
+        SectionHeader("Privacy", FontFamily(Font(R.font.ntype82_regular)))
 
-        // Browsing History
         SettingsCard {
             Row(
                 modifier = Modifier
@@ -467,7 +470,6 @@ private fun PrivacyTab(
             }
         }
 
-        // Clear Browsing Data
         SettingsCard {
             Row(
                 modifier = Modifier
@@ -486,7 +488,6 @@ private fun PrivacyTab(
             }
         }
 
-        // Block Ads & Trackers
         SettingsCard {
             Row(
                 modifier = Modifier
@@ -517,7 +518,6 @@ private fun PrivacyTab(
             }
         }
 
-        // Custom Ad Blocker URL
         SettingsCard {
             Column(
                 modifier = Modifier
@@ -582,7 +582,6 @@ private fun PrivacyTab(
             }
         }
 
-        // Stealth Mode
         SettingsCard {
             Row(
                 modifier = Modifier
@@ -613,26 +612,6 @@ private fun PrivacyTab(
             }
         }
 
-        Spacer(modifier = Modifier.height(80.dp))
-    }
-}
-
-@Composable
-private fun ExtrasTab(
-    isForceDarkMode: Boolean,
-    onToggleForceDarkMode: () -> Unit
-) {
-    val scrollState = rememberScrollState()
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        SectionHeader("Extras", FontFamily(androidx.compose.ui.text.font.Font(R.font.ntype82_regular)))
-
-        // Force Dark Mode
         SettingsCard {
             Row(
                 modifier = Modifier
@@ -669,7 +648,7 @@ private fun ExtrasTab(
 
 @Composable
 private fun AboutTab(onOpenHowToUse: () -> Unit) {
-    val ntype82 = FontFamily(androidx.compose.ui.text.font.Font(R.font.ntype82_regular))
+    val ntype82 = FontFamily(Font(R.font.ntype82_regular))
     val scrollState = rememberScrollState()
 
     Column(

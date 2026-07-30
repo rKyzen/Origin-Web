@@ -1,23 +1,24 @@
 package com.origin.browser.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -46,7 +47,7 @@ fun HomeScreen(
     onToggleAdBlock: () -> Unit
 ) {
     var textInput by remember { mutableStateOf("") }
-    val scrollState = rememberScrollState()
+    var isMoreMenuOpen by remember { mutableStateOf(false) }
 
     val calendar = remember { Calendar.getInstance() }
     val hour = remember { calendar.get(Calendar.HOUR_OF_DAY) }
@@ -147,7 +148,7 @@ fun HomeScreen(
     }
 
     val displayName = userName.ifBlank { "Explorer" }
-    val ntype82 = FontFamily(Font(R.font.ntype82_regular))
+    val interBold = FontFamily(Font(R.font.inter_variable, FontWeight.Bold))
 
     Box(
         modifier = Modifier
@@ -156,209 +157,258 @@ fun HomeScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()
-            .padding(horizontal = 24.dp),
-        contentAlignment = Alignment.Center
     ) {
-        // Top-left icons row
-        Row(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(top = 8.dp)
-        ) {
-            IconButton(
-                onClick = onOpenBookmarks,
-                modifier = Modifier.size(40.dp)
-            ) {
-                Text(
-                    text = "★",
-                    color = OriginWhite,
-                    fontSize = 20.sp
-                )
-            }
-            IconButton(
-                onClick = onOpenTabs,
-                modifier = Modifier.size(40.dp)
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_tabs),
-                    contentDescription = "Tabs",
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-        }
-        // Settings icon (top right)
-        IconButton(
-            onClick = onOpenSettings,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 8.dp)
-                .size(40.dp)
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.ic_settings),
-                contentDescription = "Settings",
-                modifier = Modifier.size(24.dp)
-            )
-        }
-
         Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
             modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(scrollState)
+                .fillMaxSize()
+                .padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            // App UI Logo (clickable to open menu)
-            var isMenuOpen by remember { mutableStateOf(false) }
-            Box {
-                Image(
-                    painter = painterResource(id = if (isStealthMode) R.drawable.ic_stealth_mode else R.drawable.ic_app_logo),
-                    contentDescription = "Origin Browser Logo",
-                    modifier = Modifier
-                        .size(120.dp)
-                        .padding(bottom = 24.dp)
-                        .clickable { isMenuOpen = true }
-                )
-                DropdownMenu(
-                    expanded = isMenuOpen,
-                    onDismissRequest = { isMenuOpen = false },
-                    modifier = Modifier
-                        .background(OriginDarkBackground.copy(alpha = 0.75f))
-                        .border(1.dp, OriginOutline, RoundedCornerShape(8.dp))
-                ) {
-                    Surface(
-                        color = Color.Transparent,
-                        tonalElevation = 0.dp
-                    ) {
-                        Column {
-                            DropdownMenuItem(
-                                text = { Text("Bookmarks", color = OriginWhite) },
-                                leadingIcon = { Image(painter = painterResource(id = R.drawable.ic_bookmark), contentDescription = null, modifier = Modifier.size(20.dp)) },
-                                onClick = {
-                                    isMenuOpen = false
-                                    onOpenBookmarks()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        if (isAdBlockEnabled) "Ad Blocker: ON" else "Ad Blocker: OFF",
-                                        color = if (isAdBlockEnabled) Color(0xFF6BFFB8) else OriginWhite
-                                    )
-                                },
-                                leadingIcon = { Image(painter = painterResource(id = R.drawable.ic_ad_blocker), contentDescription = null, modifier = Modifier.size(20.dp)) },
-                                onClick = {
-                                    isMenuOpen = false
-                                    onToggleAdBlock()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        if (isStealthMode) "Stealth Mode: ON" else "Stealth Mode: OFF",
-                                        color = if (isStealthMode) Color(0xFF6BFFB8) else OriginWhite
-                                    )
-                                },
-                                leadingIcon = { Image(painter = painterResource(id = R.drawable.ic_stealth_mode), contentDescription = null, modifier = Modifier.size(20.dp)) },
-                                onClick = {
-                                    isMenuOpen = false
-                                    onToggleStealthMode()
-                                }
-                            )
-                    }
-                }
-            }
-            }
+            Spacer(modifier = Modifier.weight(1f))
 
-            // Dynamic welcome heading in serif font (Clickable to edit name)
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
+            Text(
+                text = "W",
+                fontFamily = interBold,
+                fontWeight = FontWeight.Bold,
+                fontSize = 40.sp,
+                color = OriginWhite,
+                letterSpacing = (-1).sp
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text(
+                text = "$greetingTitle, $displayName",
+                fontFamily = interBold,
+                fontWeight = FontWeight.Bold,
+                fontSize = 28.sp,
+                color = OriginWhite,
+                letterSpacing = (-1).sp,
+                lineHeight = 34.sp,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
                     .clickable { onChangeName() }
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
-                    .padding(bottom = 20.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = "$greetingTitle, $displayName",
-                        fontFamily = ntype82,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = OriginWhite
-                    )
-                }
-            }
+                    .padding(horizontal = 4.dp, vertical = 6.dp)
+            )
 
-            // Horizontal input group: Pill search field + Circular search button
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
+            Spacer(modifier = Modifier.weight(1f))
+        }
+
+        OriginPillBar(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = 20.dp)
+                .navigationBarsPadding()
+                .padding(bottom = 16.dp),
+            searchValue = textInput,
+            onSearchValueChange = { textInput = it },
+            onSearch = {
+                if (textInput.isNotBlank()) {
+                    onSearch(textInput.trim())
+                }
+            },
+            onOpenTabs = onOpenTabs,
+            onMoreClick = { isMoreMenuOpen = true }
+        )
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 100.dp)
+        ) {
+            DropdownMenu(
+                expanded = isMoreMenuOpen,
+                onDismissRequest = { isMoreMenuOpen = false },
+                modifier = Modifier
+                    .background(OriginDarkBackground.copy(alpha = 0.95f))
+                    .border(1.dp, OriginOutline, RoundedCornerShape(8.dp))
             ) {
-                // Pill-shaped text field
+                DropdownMenuItem(
+                    text = { Text("Bookmarks", color = OriginWhite) },
+                    leadingIcon = {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_bookmark),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    },
+                    onClick = {
+                        isMoreMenuOpen = false
+                        onOpenBookmarks()
+                    }
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            if (isAdBlockEnabled) "Ad Blocker: ON" else "Ad Blocker: OFF",
+                            color = if (isAdBlockEnabled) Color(0xFF6BFFB8) else OriginWhite
+                        )
+                    },
+                    leadingIcon = {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_ad_blocker),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    },
+                    onClick = {
+                        isMoreMenuOpen = false
+                        onToggleAdBlock()
+                    }
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            if (isStealthMode) "Stealth Mode: ON" else "Stealth Mode: OFF",
+                            color = if (isStealthMode) Color(0xFF6BFFB8) else OriginWhite
+                        )
+                    },
+                    leadingIcon = {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_stealth_mode),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    },
+                    onClick = {
+                        isMoreMenuOpen = false
+                        onToggleStealthMode()
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Settings", color = OriginWhite) },
+                    leadingIcon = {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_settings),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    },
+                    onClick = {
+                        isMoreMenuOpen = false
+                        onOpenSettings()
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OriginPillBar(
+    modifier: Modifier = Modifier,
+    searchValue: String,
+    onSearchValueChange: (String) -> Unit,
+    onSearch: () -> Unit,
+    onOpenTabs: () -> Unit,
+    onMoreClick: () -> Unit
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(56.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .clip(CircleShape)
+                .background(OriginBlack.copy(alpha = 0.5f))
+                .border(1.dp, OriginWhite, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_search),
+                    contentDescription = "Search",
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
                 OutlinedTextField(
-                    value = textInput,
-                    onValueChange = { textInput = it },
+                    value = searchValue,
+                    onValueChange = onSearchValueChange,
                     placeholder = {
                         Text(
-                            text = "Type here or search a URL",
-                            color = OriginMutedText,
+                            text = "Search here...",
+                            color = OriginWhite.copy(alpha = 0.5f),
                             fontSize = 14.sp
                         )
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(28.dp),
+                    textStyle = TextStyle(
+                        color = OriginWhite,
+                        fontSize = 14.sp
+                    ),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = OriginWhite,
-                        unfocusedBorderColor = OriginWhite,
-                        focusedTextColor = OriginWhite,
-                        unfocusedTextColor = OriginWhite,
+                        focusedBorderColor = Color.Transparent,
+                        unfocusedBorderColor = Color.Transparent,
                         focusedContainerColor = Color.Transparent,
                         unfocusedContainerColor = Color.Transparent,
                         cursorColor = OriginWhite
                     ),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = {
-                        if (textInput.isNotBlank()) {
-                            onSearch(textInput.trim())
-                        }
-                    }),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(56.dp)
+                    keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+                    modifier = Modifier.fillMaxSize()
                 )
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                // Circular search button
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .border(1.dp, OriginWhite, CircleShape)
-                        .background(Color.Transparent),
-                    contentAlignment = Alignment.Center
-                ) {
-                    IconButton(
-                        onClick = {
-                            if (textInput.isNotBlank()) {
-                                onSearch(textInput.trim())
-                            }
-                        },
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_search),
-                            contentDescription = "Search",
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
             }
         }
+
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .clip(CircleShape)
+                .background(OriginBlack.copy(alpha = 0.5f))
+                .border(1.dp, OriginWhite, CircleShape)
+                .clickable { onOpenTabs() },
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.ic_tabs),
+                contentDescription = "Tabs",
+                modifier = Modifier.size(22.dp)
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .clip(CircleShape)
+                .background(OriginBlack.copy(alpha = 0.5f))
+                .border(1.dp, OriginWhite, CircleShape)
+                .clickable { onMoreClick() },
+            contentAlignment = Alignment.Center
+        ) {
+            ThreeDotsIcon()
+        }
+    }
+}
+
+@Composable
+private fun ThreeDotsIcon() {
+    Canvas(modifier = Modifier.size(4.dp, 20.dp)) {
+        val dotRadius = 2.dp.toPx()
+        val dotSpacing = 8.dp.toPx()
+        val startY = (size.height - (dotRadius * 2 + dotSpacing * 2)) / 2 + dotRadius
+        drawCircle(
+            color = Color.White,
+            radius = dotRadius,
+            center = Offset(size.width / 2, startY)
+        )
+        drawCircle(
+            color = Color.White,
+            radius = dotRadius,
+            center = Offset(size.width / 2, startY + dotSpacing)
+        )
+        drawCircle(
+            color = Color.White,
+            radius = dotRadius,
+            center = Offset(size.width / 2, startY + dotSpacing * 2)
+        )
     }
 }

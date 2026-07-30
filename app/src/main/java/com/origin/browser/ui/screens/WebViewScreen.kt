@@ -6,19 +6,15 @@ import android.os.Build
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.*
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.core.spring
+import androidx.activity.compose.BackHandler
+
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -35,6 +31,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebSettingsCompat
@@ -66,14 +64,11 @@ fun WebViewScreen(
 ) {
     var currentUrl by remember { mutableStateOf(urlToLoad) }
     var pageTitle by remember { mutableStateOf("") }
-    var inputUrlText by remember { mutableStateOf(urlToLoad) }
     var webViewInstance by remember { mutableStateOf<WebView?>(null) }
     var lastRequestedUrl by remember { mutableStateOf("") }
 
     var canGoBack by remember { mutableStateOf(false) }
     var canGoForward by remember { mutableStateOf(false) }
-    var isMenuOpen by remember { mutableStateOf(false) }
-
     // Desktop Site state
     var isDesktopSite by remember { mutableStateOf(false) }
 
@@ -91,13 +86,11 @@ fun WebViewScreen(
     var loadProgress by remember { mutableIntStateOf(0) }
     var isLoading by remember { mutableStateOf(false) }
 
-    // Scroll-aware header hiding
-    var isHeaderVisible by remember { mutableStateOf(true) }
-    var scrollAccumulator by remember { mutableIntStateOf(0) }
-    var wasAtTop by remember { mutableStateOf(true) }
-
     // Desktop mode state
     var isDesktopMode by remember { mutableStateOf(false) }
+
+    var bottomSearchText by remember { mutableStateOf("") }
+    var isMoreMenuOpen by remember { mutableStateOf(false) }
 
     LaunchedEffect(isDesktopMode) {
         webViewInstance?.settings?.userAgentString = if (isDesktopMode) {
@@ -107,14 +100,19 @@ fun WebViewScreen(
         }
     }
 
-    // Synchronize input text with URL changes
     LaunchedEffect(urlToLoad) {
-        currentUrl = urlToLoad
-        inputUrlText = urlToLoad
         if (urlToLoad.isBlank()) {
             lastRequestedUrl = ""
             webViewInstance?.stopLoading()
             webViewInstance?.onPause()
+        }
+    }
+
+    BackHandler(enabled = urlToLoad.isNotBlank()) {
+        if (canGoBack) {
+            webViewInstance?.goBack()
+        } else {
+            onGoHome()
         }
     }
 
@@ -129,229 +127,27 @@ fun WebViewScreen(
                 .statusBarsPadding()
         ) {
 
-            // ==================== COLLAPSIBLE HEADER ====================
-            AnimatedVisibility(
-                visible = isHeaderVisible,
-                enter = slideInVertically { -it } + fadeIn(),
-                exit = slideOutVertically { -it } + fadeOut()
-            ) {
-                Column {
-                    // ==================== TOP HEADER BAR ====================
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(OriginDarkBackground)
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // Interactive APP ui logo dropdown anchor
-                        Box {
-                            IconButton(
-                                onClick = { isMenuOpen = !isMenuOpen },
-                                modifier = Modifier.size(40.dp)
-                            ) {
-                                Image(
-                                    painter = painterResource(id = if (isStealthMode) R.drawable.ic_stealth_mode else R.drawable.ic_app_logo),
-                                    contentDescription = "Logo Menu",
-                                    modifier = Modifier.size(28.dp)
-                                )
-                            }
+            // ==================== LOADING PROGRESS BAR ====================
+            if (isLoading) {
+                LinearProgressIndicator(
+                    progress = { loadProgress / 100f },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(2.5.dp),
+                    color = OriginWhite,
+                    trackColor = Color.Transparent
+                )
+            }
 
-                            // Logo Dropdown Menu
-                            DropdownMenu(
-                                expanded = isMenuOpen,
-                                onDismissRequest = { isMenuOpen = false },
-                                modifier = Modifier
-                                    .background(OriginDarkBackground.copy(alpha = 0.75f))
-                                    .border(1.dp, OriginOutline, RoundedCornerShape(8.dp))
-                            ) {
-                                Surface(
-                                    color = Color.Transparent,
-                                    tonalElevation = 0.dp
-                                ) {
-                                    Column {
-                                        DropdownMenuItem(
-                                            text = { Text("Home", color = OriginWhite) },
-                                            leadingIcon = { Image(painter = painterResource(id = R.drawable.ic_home), contentDescription = null, modifier = Modifier.size(20.dp)) },
-                                            onClick = {
-                                                isMenuOpen = false
-                                                onGoHome()
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text("Bookmarks", color = OriginWhite) },
-                                            leadingIcon = { Image(painter = painterResource(id = R.drawable.ic_bookmark), contentDescription = null, modifier = Modifier.size(20.dp)) },
-                                            onClick = {
-                                                isMenuOpen = false
-                                                onOpenBookmarks()
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            text = {
-                                                Text(
-                                                    if (isBookmarked) "Remove Bookmark" else "Add Bookmark",
-                                                    color = OriginWhite
-                                                )
-                                            },
-                                            leadingIcon = { Image(painter = painterResource(id = R.drawable.ic_bookmerked), contentDescription = null, modifier = Modifier.size(20.dp)) },
-                                            onClick = {
-                                                isMenuOpen = false
-                                                onToggleBookmark()
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text("Settings", color = OriginWhite) },
-                                            leadingIcon = { Image(painter = painterResource(id = R.drawable.ic_settings), contentDescription = null, modifier = Modifier.size(20.dp)) },
-                                            onClick = {
-                                                isMenuOpen = false
-                                                onOpenSettings()
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text("Find in Page", color = OriginWhite) },
-                                            leadingIcon = { Image(painter = painterResource(id = R.drawable.ic_find_in_page), contentDescription = null, modifier = Modifier.size(20.dp)) },
-                                            onClick = {
-                                                isMenuOpen = false
-                                                isFindInPageOpen = true
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            text = {
-                                                Text(
-                                                    if (isAdBlockEnabled) "Ad Blocker: ON" else "Ad Blocker: OFF",
-                                                    color = if (isAdBlockEnabled) Color(0xFF6BFFB8) else OriginWhite
-                                                )
-                                            },
-                                            leadingIcon = { Image(painter = painterResource(id = R.drawable.ic_ad_blocker), contentDescription = null, modifier = Modifier.size(20.dp)) },
-                                            onClick = {
-                                                isMenuOpen = false
-                                                onToggleAdBlock()
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            text = {
-                                                Text(
-                                                    if (isStealthMode) "Stealth Mode: ON" else "Stealth Mode: OFF",
-                                                    color = if (isStealthMode) Color(0xFF6BFFB8) else OriginWhite
-                                                )
-                                            },
-                                            leadingIcon = { Image(painter = painterResource(id = R.drawable.ic_stealth_mode), contentDescription = null, modifier = Modifier.size(20.dp)) },
-                                            onClick = {
-                                                isMenuOpen = false
-                                                onToggleStealthMode()
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            text = {
-                                                Text(
-                                                    if (isDesktopSite) "Desktop Site: ON" else "Desktop Site: OFF",
-                                                    color = if (isDesktopSite) Color(0xFF6BFFB8) else OriginWhite
-                                                )
-                                            },
-                                            leadingIcon = { Image(painter = painterResource(id = R.drawable.ic_desktop_site), contentDescription = null, modifier = Modifier.size(20.dp)) },
-                                            onClick = {
-                                                isDesktopSite = !isDesktopSite
-                                                webViewInstance?.settings?.userAgentString = if (isDesktopSite) {
-                                                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-                                                } else {
-                                                    null
-                                                }
-                                                webViewInstance?.reload()
-                                                isMenuOpen = false
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        // Compact Pill Search Bar
-                        OutlinedTextField(
-                            value = inputUrlText,
-                            onValueChange = { inputUrlText = it },
-                            placeholder = {
-                                Text(
-                                    text = "Type here or search a URL",
-                                    color = OriginMutedText,
-                                    fontSize = 13.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            },
-                            singleLine = true,
-                            shape = RoundedCornerShape(20.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = OriginWhite,
-                                unfocusedBorderColor = OriginWhite,
-                                focusedTextColor = OriginWhite,
-                                unfocusedTextColor = OriginWhite,
-                                focusedContainerColor = Color.Transparent,
-                                unfocusedContainerColor = Color.Transparent,
-                                cursorColor = OriginWhite
-                            ),
-                            textStyle = TextStyle(fontSize = 14.sp),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(onSearch = {
-                                if (inputUrlText.isNotBlank()) {
-                                    onSearch(inputUrlText.trim())
-                                }
-                            }),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                        )
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        // Far right search button
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .border(1.dp, OriginWhite, CircleShape)
-                                .background(Color.Transparent),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            IconButton(
-                                onClick = {
-                                    if (inputUrlText.isNotBlank()) {
-                                        onSearch(inputUrlText.trim())
-                                    }
-                                },
-                                modifier = Modifier.fillMaxSize()
-                            ) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.ic_search),
-                                    contentDescription = "Search",
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    // ==================== LOADING PROGRESS BAR ====================
-                    if (isLoading) {
-                        LinearProgressIndicator(
-                            progress = { loadProgress / 100f },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(2.5.dp),
-                            color = OriginWhite,
-                            trackColor = Color.Transparent
-                        )
-                    }
-
-                    // ==================== FIND IN PAGE BAR ====================
-                    if (isFindInPageOpen) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(OriginSurface)
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+            // ==================== FIND IN PAGE BAR ====================
+            if (isFindInPageOpen) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(OriginSurface)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     OutlinedTextField(
                         value = findQuery,
                         onValueChange = { query ->
@@ -410,8 +206,6 @@ fun WebViewScreen(
                     ) {
                         Text("✕", color = OriginMutedText, fontSize = 14.sp)
                     }
-                    }
-                }
                 }
             }
 
@@ -531,21 +325,6 @@ fun WebViewScreen(
                             }
                         }
 
-                        setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
-                            val delta = scrollY - oldScrollY
-                            if (delta > 0) {
-                                scrollAccumulator = (scrollAccumulator + delta).coerceAtMost(60)
-                            } else if (delta < 0) {
-                                scrollAccumulator = (scrollAccumulator + delta).coerceAtLeast(0)
-                            }
-                            if (isHeaderVisible && scrollAccumulator >= 40 && scrollY > 0) {
-                                isHeaderVisible = false
-                            } else if (!isHeaderVisible && (scrollAccumulator <= 5 || scrollY == 0)) {
-                                isHeaderVisible = true
-                            }
-                            wasAtTop = scrollY == 0
-                        }
-
                         webViewInstance = this
                     }
                 },
@@ -562,93 +341,202 @@ fun WebViewScreen(
             )
         }
 
-        // ==================== FLOATING BOTTOM NAVIGATION BAR ====================
-        var pillVisible by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { pillVisible = true }
+        // ==================== BOTTOM SEARCH PILL BAR ====================
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = 20.dp)
+                .navigationBarsPadding()
+                .padding(bottom = 16.dp)
+                .fillMaxWidth()
+                .height(56.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(CircleShape)
+                    .background(OriginBlack.copy(alpha = 0.5f))
+                    .border(1.dp, OriginWhite, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_search),
+                        contentDescription = "Search",
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    OutlinedTextField(
+                        value = bottomSearchText,
+                        onValueChange = { bottomSearchText = it },
+                        placeholder = {
+                            Text(
+                                text = "Search here...",
+                                color = OriginWhite.copy(alpha = 0.5f),
+                                fontSize = 14.sp
+                            )
+                        },
+                        singleLine = true,
+                        textStyle = TextStyle(
+                            color = OriginWhite,
+                            fontSize = 14.sp
+                        ),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Color.Transparent,
+                            unfocusedBorderColor = Color.Transparent,
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            cursorColor = OriginWhite
+                        ),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = {
+                            if (bottomSearchText.isNotBlank()) {
+                                onSearch(bottomSearchText.trim())
+                            }
+                        }),
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(OriginBlack.copy(alpha = 0.5f))
+                    .border(1.dp, OriginWhite, CircleShape)
+                    .clickable { onOpenTabs() },
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_tabs),
+                    contentDescription = "Tabs",
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(OriginBlack.copy(alpha = 0.5f))
+                    .border(1.dp, OriginWhite, CircleShape)
+                    .clickable { isMoreMenuOpen = true },
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(modifier = Modifier.size(4.dp, 20.dp)) {
+                    val dotRadius = 2.dp.toPx()
+                    val dotSpacing = 8.dp.toPx()
+                    val startY = (size.height - (dotRadius * 2 + dotSpacing * 2)) / 2 + dotRadius
+                    drawCircle(color = Color.White, radius = dotRadius, center = Offset(size.width / 2, startY))
+                    drawCircle(color = Color.White, radius = dotRadius, center = Offset(size.width / 2, startY + dotSpacing))
+                    drawCircle(color = Color.White, radius = dotRadius, center = Offset(size.width / 2, startY + dotSpacing * 2))
+                }
+            }
+        }
+
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(bottom = 16.dp)
+                .padding(bottom = 100.dp)
         ) {
-            AnimatedVisibility(
-                visible = pillVisible,
-                enter = slideInVertically(initialOffsetY = { it }, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + scaleIn(initialScale = 0.01f, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + fadeIn(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)),
-                exit = slideOutVertically(targetOffsetY = { it }, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + scaleOut(targetScale = 0.01f, animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f)) + fadeOut(animationSpec = spring(dampingRatio = 1.0f, stiffness = 260f))
+            DropdownMenu(
+                expanded = isMoreMenuOpen,
+                onDismissRequest = { isMoreMenuOpen = false },
+                modifier = Modifier
+                    .background(OriginDarkBackground.copy(alpha = 0.95f))
+                    .border(1.dp, OriginOutline, RoundedCornerShape(8.dp))
             ) {
-                Surface(
-                    color = OriginDarkBackground.copy(alpha = 0.75f),
-                    shape = RoundedCornerShape(28.dp),
-                    modifier = Modifier
-                        .border(1.dp, OriginWhite, RoundedCornerShape(28.dp))
-                        .wrapContentSize()
-                ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(
-                        onClick = { onOpenTabs() },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_tabs),
-                            contentDescription = "Tabs",
-                            modifier = Modifier.size(20.dp)
-                        )
+                DropdownMenuItem(
+                    text = { Text("Home", color = OriginWhite) },
+                    leadingIcon = { Image(painter = painterResource(id = R.drawable.ic_home), contentDescription = null, modifier = Modifier.size(20.dp)) },
+                    onClick = {
+                        isMoreMenuOpen = false
+                        onGoHome()
                     }
-
-                    IconButton(
-                        onClick = { webViewInstance?.goBack() },
-                        enabled = canGoBack,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_nav_back),
-                            contentDescription = "Back",
-                            alpha = if (canGoBack) 1.0f else 0.35f,
-                            modifier = Modifier.size(20.dp)
-                        )
+                )
+                DropdownMenuItem(
+                    text = { Text("Previous Page", color = if (canGoBack) OriginWhite else OriginWhite.copy(alpha = 0.35f)) },
+                    leadingIcon = { Image(painter = painterResource(id = R.drawable.ic_nav_back), contentDescription = null, modifier = Modifier.size(20.dp), alpha = if (canGoBack) 1.0f else 0.35f) },
+                    onClick = {
+                        if (canGoBack) {
+                            isMoreMenuOpen = false
+                            webViewInstance?.goBack()
+                        }
                     }
-
-                    IconButton(
-                        onClick = { webViewInstance?.reload() },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_nav_reload),
-                            contentDescription = "Reload",
-                            modifier = Modifier.size(20.dp)
-                        )
+                )
+                DropdownMenuItem(
+                    text = { Text("Next Page", color = if (canGoForward) OriginWhite else OriginWhite.copy(alpha = 0.35f)) },
+                    leadingIcon = { Image(painter = painterResource(id = R.drawable.ic_nav_forward), contentDescription = null, modifier = Modifier.size(20.dp), alpha = if (canGoForward) 1.0f else 0.35f) },
+                    onClick = {
+                        if (canGoForward) {
+                            isMoreMenuOpen = false
+                            webViewInstance?.goForward()
+                        }
                     }
-
-                    IconButton(
-                        onClick = { webViewInstance?.goForward() },
-                        enabled = canGoForward,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_nav_forward),
-                            contentDescription = "Forward",
-                            alpha = if (canGoForward) 1.0f else 0.35f,
-                            modifier = Modifier.size(20.dp)
-                        )
+                )
+                DropdownMenuItem(
+                    text = { Text("Bookmarks", color = OriginWhite) },
+                    leadingIcon = { Image(painter = painterResource(id = R.drawable.ic_bookmark), contentDescription = null, modifier = Modifier.size(20.dp)) },
+                    onClick = {
+                        isMoreMenuOpen = false
+                        onOpenBookmarks()
                     }
-
-                    IconButton(
-                        onClick = { onToggleBookmark() },
-                        modifier = Modifier.size(36.dp)
-                    ) {
+                )
+                DropdownMenuItem(
+                    text = {
                         Text(
-                            text = if (isBookmarked) "★" else "☆",
-                            color = OriginWhite,
-                            fontSize = 20.sp
+                            if (isBookmarked) "Remove Bookmark" else "Add Bookmark",
+                            color = OriginWhite
                         )
+                    },
+                    leadingIcon = { Image(painter = painterResource(id = R.drawable.ic_bookmerked), contentDescription = null, modifier = Modifier.size(20.dp)) },
+                    onClick = {
+                        isMoreMenuOpen = false
+                        onToggleBookmark()
                     }
-                }
-                }
+                )
+                DropdownMenuItem(
+                    text = { Text("Find in Page", color = OriginWhite) },
+                    leadingIcon = { Image(painter = painterResource(id = R.drawable.ic_find_in_page), contentDescription = null, modifier = Modifier.size(20.dp)) },
+                    onClick = {
+                        isMoreMenuOpen = false
+                        isFindInPageOpen = true
+                    }
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            if (isAdBlockEnabled) "Ad Blocker: ON" else "Ad Blocker: OFF",
+                            color = if (isAdBlockEnabled) Color(0xFF6BFFB8) else OriginWhite
+                        )
+                    },
+                    leadingIcon = { Image(painter = painterResource(id = R.drawable.ic_ad_blocker), contentDescription = null, modifier = Modifier.size(20.dp)) },
+                    onClick = {
+                        isMoreMenuOpen = false
+                        onToggleAdBlock()
+                    }
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            if (isStealthMode) "Stealth Mode: ON" else "Stealth Mode: OFF",
+                            color = if (isStealthMode) Color(0xFF6BFFB8) else OriginWhite
+                        )
+                    },
+                    leadingIcon = { Image(painter = painterResource(id = R.drawable.ic_stealth_mode), contentDescription = null, modifier = Modifier.size(20.dp)) },
+                    onClick = {
+                        isMoreMenuOpen = false
+                        onToggleStealthMode()
+                    }
+                )
             }
         }
 

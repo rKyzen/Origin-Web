@@ -2,6 +2,7 @@ package com.origin.browser
 
 import android.content.Context
 import android.webkit.CookieManager
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
@@ -284,7 +285,16 @@ fun OriginBrowserApp(initialUrl: String = "") {
             )
         }
 
-        // Overlays with fade animation
+        BackHandler(showHistoryScreen || showBookmarksScreen || showSettingsScreen || showTabsScreen || showHowToUse) {
+            when {
+                showHistoryScreen -> showHistoryScreen = false
+                showBookmarksScreen -> showBookmarksScreen = false
+                showSettingsScreen -> showSettingsScreen = false
+                showTabsScreen -> showTabsScreen = false
+                showHowToUse -> showHowToUse = false
+            }
+        }
+
         if (showNameDialog) {
             NameInputDialog(
                 initialName = userName,
