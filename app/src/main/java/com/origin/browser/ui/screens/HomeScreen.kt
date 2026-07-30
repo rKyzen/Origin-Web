@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import com.origin.browser.R
 import com.origin.browser.ui.theme.*
 import java.util.Calendar
+import kotlin.math.absoluteValue
 import kotlin.random.Random
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -54,7 +55,7 @@ fun HomeScreen(
     val dayOfWeek = remember { calendar.get(Calendar.DAY_OF_WEEK) }
     val seed = remember { Random.nextInt() }
     val greetingTitle = remember(hour, dayOfWeek, seed) {
-        fun pick(vararg options: String) = options[seed % options.size]
+        fun pick(vararg options: String) = options[seed.absoluteValue % options.size]
 
         val morning = arrayOf("Good Morning", "Morning", "Rise and Shine", "Morning Sunshine", "Hello There")
         val afternoon = arrayOf("Good Afternoon", "Happy Afternoon", "Afternoon Vibes", "Stay Productive", "Hope Your Day Is Going Well")
